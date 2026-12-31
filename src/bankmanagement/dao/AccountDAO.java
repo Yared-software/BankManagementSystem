@@ -1,6 +1,5 @@
 
 package bankmanagement.dao;
-
 import bankmanagement.config.DatabaseConnection;
 import bankmanagement.model.Account;
 
@@ -33,7 +32,9 @@ public class AccountDAO {
                 || isBlank(account.getAccountNumber())
                 || account.getBalance() == null
                 || account.getBalance().compareTo(BigDecimal.ZERO) < 0
-                || isBlank(account.getStatus())
+                || (!"ACTIVE".equals(account.getStatus())
+                && !"FROZEN".equals(account.getStatus())
+                && !"CLOSED".equals(account.getStatus()))
                 || account.getOpenedAt() == null
                 || account.getCreatedByUserId() == null) {
             return false;
