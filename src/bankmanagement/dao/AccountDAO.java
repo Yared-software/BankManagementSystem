@@ -189,7 +189,10 @@ public class AccountDAO {
 
     // Updates an account balance.
     public boolean updateBalance(Connection con, Long accountId, BigDecimal newBalance) {
-        if (con == null || accountId == null || newBalance == null) {
+
+        // Reject invalid input, including negative balances.
+        if (con == null || accountId == null || newBalance == null
+                || newBalance.compareTo(BigDecimal.ZERO) < 0) {
             return false;
         }
 
@@ -209,6 +212,7 @@ public class AccountDAO {
     }
 
     // Updates account status and corresponding timestamps.
+    // A CLOSED account cannot be changed again.
     public boolean updateAccountStatus(Connection con, Long accountId, String status) {
         if (con == null || accountId == null) {
             return false;
@@ -224,7 +228,7 @@ public class AccountDAO {
                 + "WHEN 'ACTIVE' THEN NULL ELSE frozen_at END, "
                 + "closed_at = CASE ? WHEN 'CLOSED' "
                 + "THEN COALESCE(closed_at, CURRENT_TIMESTAMP) ELSE closed_at END "
-                + "WHERE account_id = ?";
+                + "WHERE account_id = ? AND status <> 'CLOSED'";
 
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
 
