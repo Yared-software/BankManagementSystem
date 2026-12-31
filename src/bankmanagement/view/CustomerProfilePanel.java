@@ -171,7 +171,7 @@ public class CustomerProfilePanel extends JPanel {
         addReadOnlyPair(grid, gbc, 0, 0, "Username:", usernameValue);
         addReadOnlyPair(grid, gbc, 0, 1, "Customer ID:", customerIdValue);
         addReadOnlyPair(grid, gbc, 1, 0, "Role:", roleValue);
-        addReadOnlyPair(grid, gbc, 1, 1, "Account Status:", accountStatusValue);
+        addReadOnlyPair(grid, gbc, 1, 1, "User Status:", accountStatusValue);
         addReadOnlyPair(grid, gbc, 2, 0, "Member Since:", memberSinceValue);
         addReadOnlyPair(grid, gbc, 2, 1, "Last Updated:", updatedAtValue);
         addReadOnlyPair(grid, gbc, 3, 0, "Last Login:", lastLoginValue);

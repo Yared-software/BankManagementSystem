@@ -185,7 +185,7 @@ public class CustomerDashboardPanel extends JPanel {
         row.setAlignmentX(LEFT_ALIGNMENT);
 
         row.add(createSummaryCard("Profile Status", profileStatusValue));
-        row.add(createSummaryCard("Account Status", accountStatusValue));
+        row.add(createSummaryCard("User Status", accountStatusValue));
         row.add(createSummaryCard("Last Login", lastLoginValue));
         return row;
     }
