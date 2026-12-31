@@ -1,5 +1,5 @@
-package bankmanagement.dao;
 
+package bankmanagement.dao;
 import bankmanagement.config.DatabaseConnection;
 import bankmanagement.model.Account;
 
@@ -22,7 +22,8 @@ public class AccountDAO {
                     + "account_number, balance, status, opened_at, frozen_at, closed_at, "
                     + "created_by_user_id FROM accounts ";
 
-    // Uses the caller's connection: no close, commit or rollback here
+    // Creates a new bank account.
+    // Uses the caller's connection.
     public boolean createAccount(Connection con, Account account) {
         if (con == null || account == null
                 || account.getCustomerId() == null
@@ -31,7 +32,9 @@ public class AccountDAO {
                 || isBlank(account.getAccountNumber())
                 || account.getBalance() == null
                 || account.getBalance().compareTo(BigDecimal.ZERO) < 0
-                || isBlank(account.getStatus())
+                || (!"ACTIVE".equals(account.getStatus())
+                && !"FROZEN".equals(account.getStatus())
+                && !"CLOSED".equals(account.getStatus()))
                 || account.getOpenedAt() == null
                 || account.getCreatedByUserId() == null) {
             return false;
@@ -76,13 +79,15 @@ public class AccountDAO {
                     return true;
                 }
             }
+
         } catch (SQLException e) {
             System.err.println("Could not create account: " + e.getMessage());
         }
+
         return false;
     }
 
-    // Returns null if not found or if a database error occurs
+    // Finds an account using its ID.
     public Account findById(Long accountId) {
         if (accountId == null) {
             return null;
@@ -100,13 +105,15 @@ public class AccountDAO {
                     return mapAccount(rs);
                 }
             }
+
         } catch (SQLException e) {
             System.err.println("Could not find account by ID: " + e.getMessage());
         }
+
         return null;
     }
 
-    // Returns null if not found or if a database error occurs
+    // Finds an account using its account number.
     public Account findByAccountNumber(String accountNumber) {
         if (isBlank(accountNumber)) {
             return null;
@@ -124,15 +131,18 @@ public class AccountDAO {
                     return mapAccount(rs);
                 }
             }
+
         } catch (SQLException e) {
             System.err.println("Could not find account by number: " + e.getMessage());
         }
+
         return null;
     }
 
-    // Returns an empty list if there are no accounts or a database error occurs
+    // Finds all accounts belonging to a particular customer.
     public List<Account> findByCustomerId(Long customerId) {
         List<Account> accounts = new ArrayList<>();
+
         if (customerId == null) {
             return accounts;
         }
@@ -149,15 +159,41 @@ public class AccountDAO {
                     accounts.add(mapAccount(rs));
                 }
             }
+
         } catch (SQLException e) {
             System.err.println("Could not find customer accounts: " + e.getMessage());
         }
+
         return accounts;
     }
 
-    // Uses the caller's connection: no close, commit or rollback here
+    // Finds all bank accounts.
+    public List<Account> findAll() {
+        List<Account> accounts = new ArrayList<>();
+
+        String sql = SELECT_ACCOUNT + "ORDER BY account_id";
+
+        try (Connection con = DatabaseConnection.getConnection();
+             PreparedStatement stmt = con.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                accounts.add(mapAccount(rs));
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Could not retrieve accounts: " + e.getMessage());
+        }
+
+        return accounts;
+    }
+
+    // Updates an account balance.
     public boolean updateBalance(Connection con, Long accountId, BigDecimal newBalance) {
-        if (con == null || accountId == null || newBalance == null) {
+
+        // Reject invalid input, including negative balances.
+        if (con == null || accountId == null || newBalance == null
+                || newBalance.compareTo(BigDecimal.ZERO) < 0) {
             return false;
         }
 
@@ -176,15 +212,13 @@ public class AccountDAO {
         }
     }
 
-    // Uses the caller's connection: no close, commit or rollback here.
-    // The database requires frozen_at / closed_at to agree with the status,
-    // so they are set in the same statement.
+    // Updates account status and corresponding timestamps.
+    // A CLOSED account cannot be changed again.
     public boolean updateAccountStatus(Connection con, Long accountId, String status) {
         if (con == null || accountId == null) {
             return false;
         }
 
-        // equals() is false for null, blank and any other value
         if (!"ACTIVE".equals(status) && !"FROZEN".equals(status)
                 && !"CLOSED".equals(status)) {
             return false;
@@ -195,7 +229,7 @@ public class AccountDAO {
                 + "WHEN 'ACTIVE' THEN NULL ELSE frozen_at END, "
                 + "closed_at = CASE ? WHEN 'CLOSED' "
                 + "THEN COALESCE(closed_at, CURRENT_TIMESTAMP) ELSE closed_at END "
-                + "WHERE account_id = ?";
+                + "WHERE account_id = ? AND status <> 'CLOSED'";
 
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
 
@@ -212,19 +246,21 @@ public class AccountDAO {
         }
     }
 
+    // Checks whether a string is null or empty.
     private boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
     }
 
-    // getLong() returns 0 for SQL NULL, so wasNull() must be checked
+    // Handles nullable database IDs.
     private Long getNullableLong(ResultSet rs, String column) throws SQLException {
         long value = rs.getLong(column);
         return rs.wasNull() ? null : value;
     }
 
-    // Turns the current ResultSet row into an Account object
+    // Converts a database row into an Account object.
     private Account mapAccount(ResultSet rs) throws SQLException {
         Account account = new Account();
+
         account.setAccountId(rs.getLong("account_id"));
         account.setCustomerId(rs.getLong("customer_id"));
         account.setAccountTypeId(rs.getLong("account_type_id"));
@@ -248,6 +284,7 @@ public class AccountDAO {
         if (closedAt != null) {
             account.setClosedAt(closedAt.toLocalDateTime());
         }
+
         return account;
     }
 }
